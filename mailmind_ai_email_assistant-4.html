@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MailMind — AI Email-to-Action Assistant</title>
+<style>
+:root{
+  --bg:#f6f7fb; --card:#fff; --text:#172033; --muted:#718096;
+  --line:#e8ebf2; --accent:#5b5ce2; --accent2:#7c3aed;
+  --red:#dc3545; --yellow:#d89000; --green:#159957;
+  --shadow:0 12px 35px rgba(31,41,55,.08);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text)}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.app{display:flex;min-height:100vh}
+.sidebar{width:245px;background:#111827;color:#dbe4f0;padding:24px 16px;position:fixed;inset:0 auto 0 0}
+.brand{display:flex;gap:10px;align-items:center;font-weight:800;font-size:20px;margin-bottom:35px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:grid;place-items:center;color:white}
+.nav button{display:block;width:100%;border:0;background:transparent;color:#aeb9ca;text-align:left;padding:12px 14px;border-radius:10px;margin:5px 0}
+.nav button:hover,.nav button.active{background:#222b3d;color:#fff}
+.sidebar-bottom{position:absolute;bottom:22px;left:16px;right:16px;color:#7f8ba0;font-size:12px}
+.main{margin-left:245px;flex:1;padding:28px;max-width:1500px}
+.topbar{display:flex;justify-content:space-between;gap:20px;align-items:center;margin-bottom:25px}
+h1{font-size:28px;margin:0 0 5px}
+.subtitle{color:var(--muted);font-size:14px}
+.actions{display:flex;gap:10px}
+.btn{border:1px solid var(--line);background:#fff;padding:10px 14px;border-radius:10px;color:var(--text)}
+.btn.primary{background:var(--accent);color:white;border-color:var(--accent)}
+.btn:hover{transform:translateY(-1px)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
+.stat .label{font-size:13px;color:var(--muted)}
+.stat .value{font-size:29px;font-weight:800;margin-top:8px}
+.red{color:var(--red)} .yellow{color:var(--yellow)} .green{color:var(--green)} .purple{color:var(--accent)}
+.grid{display:grid;grid-template-columns:1.4fr .8fr;gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.card-head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.card-head h2{font-size:17px;margin:0}
+.email-list{padding:8px}
+.email{padding:16px 14px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start}
+.email:last-child{border-bottom:0}
+.avatar{width:40px;height:40px;border-radius:12px;background:#eef0ff;color:var(--accent);display:grid;place-items:center;font-weight:800}
+.email h3{margin:0;font-size:15px}
+.email p{margin:5px 0;color:var(--muted);font-size:13px;line-height:1.45}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.badge{font-size:11px;padding:5px 8px;border-radius:999px;background:#f1f3f7;color:#596579}
+.badge.high{background:#fff0f1;color:var(--red)} .badge.medium{background:#fff8e8;color:#9a6500}
+.badge.safe{background:#eaf8f0;color:var(--green)} .badge.risk{background:#fff0f1;color:var(--red)}
+.email-actions{display:flex;gap:7px}
+.iconbtn{border:1px solid var(--line);background:white;border-radius:8px;padding:7px 9px}
+.right{display:flex;flex-direction:column;gap:20px}
+.brief{padding:18px 20px}
+.brief h3{margin:0 0 12px}
+.action-item{padding:13px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
+.action-item:last-child{border-bottom:0}
+.dot{width:9px;height:9px;border-radius:50%;margin-top:6px;background:var(--red);flex:none}
+.action-item strong{font-size:13px}.action-item small{display:block;color:var(--muted);margin-top:3px}
+.security{padding:18px 20px}
+.security-box{background:#fff7f7;border:1px solid #ffd6da;border-radius:12px;padding:13px}
+.security-box strong{color:var(--red);font-size:13px}
+.security-box p{font-size:12px;color:#667085;line-height:1.5}
+.empty{display:none;padding:35px;text-align:center;color:var(--muted)}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.modal.show{display:flex}
+.modal-box{background:white;border-radius:18px;width:min(720px,100%);max-height:90vh;overflow:auto;box-shadow:0 25px 70px rgba(0,0,0,.25)}
+.modal-head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.modal-body{padding:20px}
+.analysis-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.analysis-item{border:1px solid var(--line);border-radius:12px;padding:14px}
+.analysis-item .title{font-size:11px;color:var(--muted);text-transform:uppercase;font-weight:700}
+.analysis-item .content{margin-top:6px;font-size:14px;line-height:1.5}
+.reply{margin-top:14px;background:#f7f7ff;border:1px solid #e1e2ff;border-radius:12px;padding:14px}
+.reply textarea{width:100%;min-height:100px;border:0;background:transparent;outline:0;resize:vertical}
+.search{border:1px solid var(--line);padding:10px 12px;border-radius:10px;min-width:240px;outline:0}
+.toast{position:fixed;right:22px;bottom:22px;background:#111827;color:white;padding:12px 16px;border-radius:10px;display:none;z-index:20}
+.toast.show{display:block}
+@media(max-width:1000px){
+ .sidebar{width:75px}.brand span,.nav button span,.sidebar-bottom{display:none}
+ .main{margin-left:75px}.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}
+}
+@media(max-width:650px){
+ .main{padding:16px}.topbar{align-items:flex-start;flex-direction:column}.actions{width:100%}.search{width:100%}
+ .stats{grid-template-columns:1fr 1fr}.email{grid-template-columns:auto 1fr}.email-actions{grid-column:2}
+ .analysis-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="logo">✦</div><span>MailMind</span></div>
+  <div class="nav">
+    <button class="active" onclick="showSection('dashboard',this)">📊 <span>Dashboard</span></button>
+    <button onclick="showSection('inbox',this)">📥 <span>Inbox</span></button>
+    <button onclick="showSection('tasks',this)">✅ <span>Action Center</span></button>
+    <button onclick="showSection('security',this)">🛡️ <span>Security</span></button>
+    <button onclick="showSection('calendar',this)">📅 <span>Calendar</span></button>
+  </div>
+  <div class="sidebar-bottom">AI Email-to-Action Assistant<br>Hackathon Prototype</div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div>
+      <h1>Good morning 👋</h1>
+      <div class="subtitle">Your inbox, converted into actions.</div>
+    </div>
+    <div class="actions">
+      <input id="search" class="search" placeholder="Search emails..." oninput="filterEmails()">
+      <button class="btn primary" onclick="openAnalyze()">＋ Analyze Email</button>
+    </div>
+  </div>
+
+  <section id="dashboard">
+    <div class="stats">
+      <div class="stat"><div class="label">High Priority</div><div class="value red" id="highCount">3</div></div>
+      <div class="stat"><div class="label">Needs Reply</div><div class="value purple" id="replyCount">4</div></div>
+      <div class="stat"><div class="label">Deadlines Today</div><div class="value yellow" id="deadlineCount">2</div></div>
+      <div class="stat"><div class="label">Security Alerts</div><div class="value red" id="riskCount">1</div></div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-head"><h2>📧 Priority Inbox</h2><span class="badge">AI analyzed</span></div>
+        <div class="email-list" id="emailList">
+          <article class="email" data-text="project submission final report tomorrow education">
+            <div class="avatar">AK</div>
+            <div>
+              <h3>Project submission reminder</h3>
+              <p>Your final project report must be submitted by tomorrow at 5:00 PM for evaluation.</p>
+              <div class="meta"><span class="badge high">HIGH · 94/100</span><span class="badge">Education</span><span class="badge">⏰ Tomorrow 5 PM</span></div>
+            </div>
+            <div class="email-actions"><button class="iconbtn" onclick="viewEmail(0)">View</button></div>
+          </article>
+
+          <article class="email" data-text="meeting faculty today 3 pm">
+            <div class="avatar">FS</div>
+            <div>
+              <h3>Faculty project review meeting</h3>
+              <p>The project review meeting is scheduled today at 3:00 PM in Lab 2.</p>
+              <div class="meta"><span class="badge high">HIGH · 88/100</span><span class="badge">Meeting</span><span class="badge">📅 Today 3 PM</span></div>
+            </div>
+            <div class="email-actions"><button class="iconbtn" onclick="viewEmail(1)">View</button></div>
+          </article>
+
+          <article class="email" data-text="internship application response deadline today">
+            <div class="avatar">HR</div>
+            <div>
+              <h3>Internship application update</h3>
+              <p>Please confirm your availability for the next interview round by 8:00 PM today.</p>
+              <div class="meta"><span class="badge high">HIGH · 86/100</span><span class="badge">Application</span><span class="badge">Needs reply</span></div>
+            </div>
+            <div class="email-actions"><button class="iconbtn" onclick="viewEmail(2)">View</button></div>
+          </article>
+
+          <article class="email" data-text="bank reward click link password suspicious">
+            <div class="avatar">⚠</div>
+            <div>
+              <h3>Urgent account verification required</h3>
+              <p>Your account will be restricted. Verify your details immediately using the provided link.</p>
+              <div class="meta"><span class="badge risk">HIGH RISK</span><span class="badge">Security</span><span class="badge">⚠️ Review</span></div>
+            </div>
+            <div class="email-actions"><button class="iconbtn" onclick="viewEmail(3)">View</button></div>
+          </article>
+
+          <article class="email" data-text="club newsletter event">
+            <div class="avatar">NC</div>
+            <div>
+              <h3>Campus club newsletter</h3>
+              <p>This week's campus activities and student club announcements.</p>
+              <div class="meta"><span class="badge">LOW · 22/100</span><span class="badge">Notification</span></div>
+            </div>
+            <div class="email-actions"><button class="iconbtn" onclick="viewEmail(4)">View</button></div>
+          </article>
+        </div>
+        <div id="noResults" class="empty">No emails found.</div>
+      </div>
+
+      <div class="right">
+        <div class="card">
+          <div class="card-head"><h2>☀️ AI Daily Briefing</h2></div>
+          <div class="brief">
+            <h3>Focus on these first</h3>
+            <div class="action-item"><div class="dot"></div><div><strong>Submit final project report</strong><small>Due tomorrow · High impact</small></div></div>
+            <div class="action-item"><div class="dot"></div><div><strong>Attend faculty review</strong><small>Today · 3:00 PM · Lab 2</small></div></div>
+            <div class="action-item"><div class="dot"></div><div><strong>Confirm internship availability</strong><small>Reply before 8:00 PM</small></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>🛡️ Security Center</h2></div>
+          <div class="security">
+            <div class="security-box"><strong>1 suspicious email detected</strong><p>Urgent account verification message contains pressure tactics and asks you to use an unexpected link. Verify the sender independently before taking action.</p><button class="btn" onclick="viewEmail(3)">Review safely</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="inbox" style="display:none"><div class="card"><div class="card-head"><h2>📥 Inbox</h2></div><div class="brief">All incoming emails are analyzed for priority, tasks, deadlines and security signals.</div></div></section>
+  <section id="tasks" style="display:none"><div class="card"><div class="card-head"><h2>✅ Action Center</h2></div><div class="brief"><div class="action-item"><div class="dot"></div><div><strong>Submit final project report</strong><small>Tomorrow · 5:00 PM</small></div></div><div class="action-item"><div class="dot"></div><div><strong>Confirm internship availability</strong><small>Today · 8:00 PM</small></div></div></div></div></section>
+  <section id="security" style="display:none"><div class="card"><div class="card-head"><h2>🛡️ Security Center</h2></div><div class="brief">Suspicious emails are highlighted with explainable warning signals. The prototype never automatically opens links or sends replies.</div></div></section>
+  <section id="calendar" style="display:none"><div class="card"><div class="card-head"><h2>📅 Smart Calendar</h2></div><div class="brief"><strong>Today · 3:00 PM</strong><p>Faculty project review meeting · Lab 2</p></div></div></section>
+</main>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <div class="modal-head"><strong id="modalTitle">Email Analysis</strong><button class="iconbtn" onclick="closeModal()">✕</button></div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const emails=[
+ {title:"Project submission reminder",summary:"Your final project report must be submitted by tomorrow at 5:00 PM for evaluation.",priority:"HIGH · 94/100",category:"Education",task:"Submit final project report",deadline:"Tomorrow, 5:00 PM",risk:"SAFE",reply:"Dear Sir/Ma'am, Thank you for the reminder. I will ensure that the final project report is submitted before the deadline.",action:"Complete the report and set a reminder."},
+ {title:"Faculty project review meeting",summary:"The project review meeting is scheduled today at 3:00 PM in Lab 2.",priority:"HIGH · 88/100",category:"Meeting",task:"Attend project review meeting",deadline:"Today, 3:00 PM",risk:"SAFE",reply:"Thank you for the update. I confirm that I will attend the project review meeting today.",action:"Add the meeting to your calendar."},
+ {title:"Internship application update",summary:"Please confirm your availability for the next interview round by 8:00 PM today.",priority:"HIGH · 86/100",category:"Application",task:"Confirm interview availability",deadline:"Today, 8:00 PM",risk:"SAFE",reply:"Thank you for the update. I confirm my availability for the next interview round.",action:"Reply before 8:00 PM."},
+ {title:"Urgent account verification required",summary:"The message claims your account will be restricted and asks you to verify details through a link.",priority:"HIGH RISK",category:"Security",task:"No action until sender is verified",deadline:"Not verified",risk:"HIGH RISK",reply:"Do not reply until the sender is independently verified.",action:"Do not click links. Verify the sender through an official channel."},
+ {title:"Campus club newsletter",summary:"This week's campus activities and student club announcements.",priority:"LOW · 22/100",category:"Notification",task:"None",deadline:"None",risk:"SAFE",reply:"",action:"No action required."}
+];
+function showSection(id,el){
+ document.querySelectorAll('main section').forEach(s=>s.style.display='none');
+ document.getElementById(id).style.display='block';
+ document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+ el.classList.add('active');
+}
+function viewEmail(i){
+ const e=emails[i];
+ document.getElementById('modalTitle').textContent=e.title;
+ document.getElementById('modalBody').innerHTML=`
+ <div class="analysis-grid">
+  <div class="analysis-item"><div class="title">Summary</div><div class="content">${e.summary}</div></div>
+  <div class="analysis-item"><div class="title">Priority Score</div><div class="content">${e.priority}</div></div>
+  <div class="analysis-item"><div class="title">Category</div><div class="content">${e.category}</div></div>
+  <div class="analysis-item"><div class="title">Task</div><div class="content">${e.task}</div></div>
+  <div class="analysis-item"><div class="title">Deadline</div><div class="content">${e.deadline}</div></div>
+  <div class="analysis-item"><div class="title">Security</div><div class="content">${e.risk}</div></div>
+ </div>
+ <div class="analysis-item" style="margin-top:12px"><div class="title">Recommended Next Step</div><div class="content">${e.action}</div></div>
+ <div class="reply"><strong>🤖 Smart Reply</strong><textarea id="replyText">${e.reply}</textarea><button class="btn primary" onclick="copyReply()">Copy Reply</button></div>`;
+ document.getElementById('modal').classList.add('show');
+}
+function closeModal(){document.getElementById('modal').classList.remove('show')}
+function copyReply(){
+ const t=document.getElementById('replyText'); navigator.clipboard?.writeText(t.value);
+ toast("Reply copied to clipboard");
+}
+function toast(msg){const x=document.getElementById('toast');x.textContent=msg;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),1800)}
+function filterEmails(){
+ const q=document.getElementById('search').value.toLowerCase();
+ let n=0;
+ document.querySelectorAll('.email').forEach(e=>{const ok=e.dataset.text.includes(q);e.style.display=ok?'grid':'none';if(ok)n++});
+ document.getElementById('noResults').style.display=n?'none':'block';
+}
+function openAnalyze(){
+ document.getElementById('modalTitle').textContent="Analyze a New Email";
+ document.getElementById('modalBody').innerHTML=`
+ <p style="color:#718096;font-size:13px">Paste an email below. This frontend prototype simulates the AI analysis flow.</p>
+ <textarea id="newEmail" style="width:100%;min-height:180px;border:1px solid #e8ebf2;border-radius:12px;padding:12px;resize:vertical" placeholder="Paste email content here..."></textarea>
+ <div style="margin-top:12px"><button class="btn primary" onclick="simulateAnalysis()">✨ Analyze with AI</button></div>`;
+ document.getElementById('modal').classList.add('show');
+}
+function simulateAnalysis(){
+ const text=document.getElementById('newEmail').value.trim();
+ if(!text){toast("Please paste an email first");return}
+ document.getElementById('modalBody').innerHTML=`
+ <div class="analysis-item"><div class="title">AI Summary</div><div class="content">${escapeHtml(text.slice(0,180))}${text.length>180?'…':''}</div></div>
+ <div class="analysis-grid" style="margin-top:12px">
+ <div class="analysis-item"><div class="title">Priority</div><div class="content">MEDIUM · Prototype estimate</div></div>
+ <div class="analysis-item"><div class="title">Category</div><div class="content">Other</div></div>
+ <div class="analysis-item"><div class="title">Task</div><div class="content">Review email for required actions</div></div>
+ <div class="analysis-item"><div class="title">Security</div><div class="content">Review manually before interacting with links or attachments.</div></div>
+ </div>
+ <div class="reply"><strong>🤖 Smart Reply</strong><textarea>Thank you for your email. I have received your message and will review the details carefully.</textarea><button class="btn primary" onclick="copyReply()">Copy Reply</button></div>`;
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+</script>
+</body>
+</html>
